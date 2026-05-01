@@ -1,0 +1,28 @@
+HisaabKitaab - Client (Member) Guide
+======================================
+
+Welcome! You have been added to a group to track and split expenses easily.
+
+What You Can Do:
+----------------
+1. Dashboard:
+   - See all the groups you are a member of.
+   - Check your overall "You Owe" and "You are Owed" balance.
+
+2. Group View:
+   - Expenses: See a detailed list of every expense added to the group.
+   - Settlements: This is where you see your pending payments.
+   - History: View past payments that have been completed.
+
+3. Making a Payment:
+   - Go to the "Settlements" tab.
+   - Look for the "You Owe" section.
+   - Click the "Pay [Name]" button. 
+   - This will try to open your UPI app (like GPay, PhonePe, Paytm).
+   - If it doesn't open immediately, it will copy the receiver's Payment ID to your clipboard manually so you can paste it in your bank app.
+
+4. Your Profile:
+   - Your name and profile picture are automatically synced from Google.
+
+Notice:
+- Once you make a payment through the UPI link, the receiver (the person you paid) needs to click "Mark as Received" in their app to update your status from 'Pending' to 'Completed'.

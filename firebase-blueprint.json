@@ -1,0 +1,83 @@
+{
+  "entities": {
+    "user": {
+      "title": "User",
+      "description": "System user with role and profile info",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "phoneNumber": { "type": "string", "description": "Used for payment redirection" },
+        "upiId": { "type": "string", "description": "Optional VPA for payments" },
+        "role": { "type": "string", "enum": ["admin", "client"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "group": {
+      "title": "Group",
+      "description": "Expense sharing group",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "leaderId": { "type": "string" },
+        "memberIds": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "leaderId", "memberIds"]
+    },
+    "expense": {
+      "title": "Expense",
+      "description": "A specific expenditure recorded in a group",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "groupId": { "type": "string" },
+        "description": { "type": "string" },
+        "amount": { "type": "number" },
+        "paidById": { "type": "string" },
+        "splitBetween": { "type": "array", "items": { "type": "string" }, "description": "List of user IDs" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "description", "amount", "paidById", "splitBetween"]
+    },
+    "payment": {
+      "title": "Payment",
+      "description": "A settlement record between two users",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "groupId": { "type": "string" },
+        "fromId": { "type": "string" },
+        "toId": { "type": "string" },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupId", "fromId", "toId", "amount", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "User profiles"
+    },
+    "/groups/{groupId}": {
+      "schema": "group",
+      "description": "Expense groups"
+    },
+    "/groups/{groupId}/expenses/{expenseId}": {
+      "schema": "expense",
+      "description": "Expenses within a group"
+    },
+    "/groups/{groupId}/payments/{paymentId}": {
+      "schema": "payment",
+      "description": "Settlements within a group"
+    }
+  }
+}

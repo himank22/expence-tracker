@@ -1,0 +1,29 @@
+HisaabKitaab - Admin (Group Leader) Guide
+==========================================
+
+Welcome to HisaabKitaab! As a Group Leader (Admin), you are responsible for managing the group and ensuring all expenses are tracked correctly.
+
+Key Responsibilities:
+---------------------
+1. Creating a Group:
+   - Click "New Group" on the Dashboard.
+   - Give it a name (e.g., "Trip to Manali").
+   - Add members using their correct Google emails. They must sign in once with that email to see the group.
+
+2. Adding Expenses:
+   - Go to your group.
+   - Click "Add Expense".
+   - Enter what you spent money on and the total amount.
+   - Select which members should be part of this expense. The app will automatically split the amount.
+
+3. Managing Settlements:
+   - Go to the "Settlements" tab.
+   - Here you can see who owes who.
+   - If someone pays you in cash or externally, you can click "Mark as Received" to clear their dues.
+
+4. Deleting Records:
+   - Admins have the permission to manage/delete groups and expenses if needed.
+
+Tips:
+- Make sure your members have added their Phone Number or UPI ID in their profile (coming soon in profile edit, or you can ask them to share it).
+- The "Completed" tab shows the history of all resolved payments.

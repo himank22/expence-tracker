@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isMemberOfGroup(groupId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/groups/$(groupId)) && 
+             request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.memberIds;
+    }
+
+    function isLeaderOfGroup(groupId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/groups/$(groupId)) && 
+             get(/databases/$(database)/documents/groups/$(groupId)).data.leaderId == request.auth.uid;
+    }
+
+    // --- User Profiles ---
+    match /users/{userId} {
+      allow get: if isSignedIn(); // Allow reading profiles for group lookups
+      allow list: if isSignedIn(); 
+      allow create: if isOwner(userId) && 
+                      incoming().role == 'client' && // Default role
+                      incoming().uid == userId &&
+                      incoming().keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+                      incoming().createdAt == request.time;
+      allow update: if isOwner(userId) && 
+                      incoming().role == existing().role && // Prevent role escalation
+                      incoming().uid == existing().uid &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'phoneNumber', 'upiId', 'updatedAt']) &&
+                      incoming().updatedAt == request.time;
+    }
+
+    // --- Groups ---
+    match /groups/{groupId} {
+      allow get: if isMemberOfGroup(groupId);
+      allow list: if isSignedIn() && resource.data.memberIds.hasAny([request.auth.uid]);
+      
+      allow create: if isSignedIn() && 
+                      incoming().leaderId == request.auth.uid &&
+                      request.auth.uid in incoming().memberIds &&
+                      incoming().name is string && incoming().name.size() <= 100 &&
+                      incoming().createdAt == request.time;
+                      
+      allow update: if isLeaderOfGroup(groupId) &&
+                      incoming().leaderId == existing().leaderId &&
+                      incoming().createdAt == existing().createdAt &&
+                      incoming().diff(existing()).affectedKeys().hasAny(['name', 'description', 'memberIds']) &&
+                      incoming().name is string && incoming().name.size() <= 100;
+                      
+      allow delete: if isLeaderOfGroup(groupId);
+
+      // --- Expenses ---
+      match /expenses/{expenseId} {
+        allow read: if isMemberOfGroup(groupId);
+        allow create: if isMemberOfGroup(groupId) &&
+                        incoming().groupId == groupId &&
+                        incoming().paidById == request.auth.uid &&
+                        incoming().amount > 0 &&
+                        incoming().createdAt == request.time;
+        allow update: if isMemberOfGroup(groupId) &&
+                        incoming().amount == existing().amount && // Usually expenses are fixed once added
+                        incoming().paidById == existing().paidById &&
+                        incoming().groupId == existing().groupId &&
+                        incoming().diff(existing()).affectedKeys().hasOnly(['description', 'updatedAt']) &&
+                        incoming().updatedAt == request.time;
+        allow delete: if isLeaderOfGroup(groupId) || (isMemberOfGroup(groupId) && existing().paidById == request.auth.uid);
+      }
+
+      // --- Payments ---
+      match /payments/{paymentId} {
+        allow read: if isMemberOfGroup(groupId);
+        allow create: if isMemberOfGroup(groupId) &&
+                        incoming().groupId == groupId &&
+                        incoming().fromId == request.auth.uid &&
+                        incoming().amount > 0 &&
+                        incoming().status == 'pending' &&
+                        incoming().createdAt == request.time;
+        allow update: if isMemberOfGroup(groupId) && (
+                        // Receiver marks as completed
+                        (existing().toId == request.auth.uid && 
+                         incoming().status == 'completed' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                        // Leader manages
+                        (isLeaderOfGroup(groupId) && 
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'amount', 'updatedAt']))
+                      ) && incoming().updatedAt == request.time;
+        allow delete: if isLeaderOfGroup(groupId);
+      }
+    }
+  }
+}
